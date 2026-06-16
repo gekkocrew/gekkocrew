@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MH Camisetas — Catálogo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsrsasign/10.5.25/jsrsasign-all-min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--black:#111;--white:#fff;--g50:#f5f5f4;--g100:#e8e8e5;--g300:#c5c5c0;--g500:#858580;--accent:#e05a20;--wa:#25D366;--r:8px;--rl:12px}
+body{font-family:'Inter',sans-serif;background:var(--g50);color:var(--black);min-height:100vh;padding-bottom:100px}
+
+/* NAV */
+nav{background:var(--black);height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 1rem;position:sticky;top:0;z-index:50}
+.logo{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:20px;color:var(--white)}.logo span{color:var(--accent)}
+.nav-pedido{background:var(--accent);border:none;color:var(--white);padding:6px 14px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;display:none;align-items:center;gap:6px}
+.nav-badge{background:var(--white);color:var(--accent);border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+
+/* HERO */
+.hero{background:var(--black);padding:1rem;border-bottom:3px solid var(--accent);text-align:center}
+.hero h1{font-family:'Barlow Condensed',sans-serif;font-size:clamp(26px,6vw,44px);font-weight:800;color:var(--white);line-height:1;margin-bottom:4px}
+.hero h1 span{color:var(--accent)}
+.hero p{font-size:11px;color:var(--g300);margin-bottom:8px}
+.hero-tip{font-size:12px;color:var(--accent);font-weight:500}
+
+/* FILTERS */
+.filter-bar{background:var(--white);border-bottom:1px solid var(--g100);display:flex;gap:6px;padding:.5rem 1rem;overflow-x:auto;scrollbar-width:none;position:sticky;top:50px;z-index:40}
+.filter-bar::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;padding:5px 13px;border-radius:20px;font-size:12px;font-weight:500;border:1.5px solid var(--g100);background:var(--white);color:var(--g500);cursor:pointer;font-family:inherit;white-space:nowrap}
+.chip.active{background:var(--black);color:var(--white);border-color:var(--black)}
+
+/* SEARCH */
+.search-wrap{background:var(--white);border-bottom:1px solid var(--g100);padding:.4rem 1rem}
+.search-input{width:100%;padding:7px 12px;border:1.5px solid var(--g100);border-radius:20px;font-size:13px;font-family:inherit;background:var(--g50);color:var(--black);outline:none}
+.search-input:focus{border-color:var(--accent)}
+
+/* LABEL */
+.section-lbl{padding:.5rem 1rem .2rem;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--g500)}
+
+/* GRID */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:.5rem .75rem 1rem}
+@media(min-width:480px){.grid{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:700px){.grid{grid-template-columns:repeat(5,1fr);gap:8px}}
+@media(min-width:900px){.grid{grid-template-columns:repeat(6,1fr);gap:8px}}
+@media(min-width:1100px){.grid{grid-template-columns:repeat(8,1fr);gap:8px}}
+
+/* CARD */
+.card{background:var(--white);border:2px solid var(--g100);border-radius:var(--rl);overflow:hidden;cursor:pointer;position:relative;transition:border-color .12s;-webkit-tap-highlight-color:transparent}
+.card.selected{border-color:var(--accent)}
+.card-img-wrap{width:100%;aspect-ratio:1;background:var(--white);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.card-img{width:100%;height:100%;object-fit:contain;display:block;padding:2px}
+.card-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:28px;background:var(--g50)}
+.sel-check{position:absolute;top:5px;right:5px;background:var(--accent);color:var(--white);border-radius:50%;width:20px;height:20px;display:none;align-items:center;justify-content:center;font-size:12px;font-weight:700;z-index:2}
+.card.selected .sel-check{display:flex}
+.card-body{padding:5px 6px 6px}
+.card-talla{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--g500);margin-bottom:2px}
+.card-name{font-size:10px;font-weight:600;color:var(--black);line-height:1.2;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.talla-row{display:flex;gap:3px;flex-wrap:wrap}
+.talla-btn{padding:2px 6px;border-radius:4px;border:1.5px solid var(--g100);background:var(--g50);font-size:9px;font-weight:600;color:var(--g500);cursor:pointer;font-family:inherit}
+.talla-btn.sel{background:var(--accent);border-color:var(--accent);color:var(--white)}
+
+/* LOADING */
+.loading{text-align:center;padding:3rem 1rem;color:var(--g500)}
+.spinner{width:28px;height:28px;border:3px solid var(--g100);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:3rem 1rem;color:var(--g500);font-size:14px}
+
+/* STICKY BAR */
+.sticky-bar{position:fixed;bottom:0;left:0;right:0;background:var(--black);padding:.75rem 1rem calc(.75rem + env(safe-area-inset-bottom));display:none;align-items:center;justify-content:space-between;z-index:40}
+.sticky-bar.on{display:flex}
+.sticky-info{color:var(--white)}
+.sticky-cnt{font-size:12px;color:var(--g300)}
+.sticky-polos{font-size:16px;font-weight:600}
+.sticky-btn{background:var(--accent);border:none;color:var(--white);padding:10px 18px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+
+/* DRAWER */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100}
+.overlay.on{display:block}
+.drawer{position:fixed;bottom:0;left:0;right:0;background:var(--white);border-radius:18px 18px 0 0;z-index:101;transform:translateY(100%);transition:transform .28s cubic-bezier(.32,.72,0,1);max-height:90vh;display:flex;flex-direction:column}
+.drawer.on{transform:translateY(0)}
+.drawer-handle{width:36px;height:4px;background:var(--g300);border-radius:2px;margin:10px auto 4px;flex-shrink:0}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;padding:.6rem 1rem;border-bottom:1px solid var(--g100);flex-shrink:0}
+.drawer-title{font-size:15px;font-weight:600}
+.drawer-close{background:none;border:none;font-size:22px;cursor:pointer;color:var(--g500);line-height:1}
+.drawer-body{flex:1;overflow-y:auto}
+.item-list{padding:0 1rem}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--g50)}
+.item:last-child{border-bottom:none}
+.item-img{width:54px;height:54px;border-radius:8px;object-fit:contain;background:var(--white);border:1px solid var(--g100);flex-shrink:0;padding:2px}
+.item-img-ph{width:54px;height:54px;border-radius:8px;background:var(--g50);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.item-info{flex:1;min-width:0}
+.item-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-sub{font-size:11px;color:var(--g500);margin-bottom:4px}
+.cant-row{display:flex;align-items:center;gap:8px}
+.cant-btn{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--g300);background:var(--white);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit;line-height:1}
+.cant-num{font-size:13px;font-weight:600;min-width:16px;text-align:center}
+.item-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0}
+.talla-tag{font-size:12px;font-weight:700;background:var(--black);color:var(--white);padding:3px 9px;border-radius:5px}
+.rm-btn{background:none;border:none;color:var(--g300);font-size:18px;cursor:pointer;line-height:1}
+.drawer-footer{padding:.75rem 1rem calc(.75rem + env(safe-area-inset-bottom));border-top:1px solid var(--g100);flex-shrink:0}
+.total-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.total-label{font-size:13px;color:var(--g500)}
+.total-polos{font-size:20px;font-weight:700}
+.btn-wa{width:100%;padding:14px;background:var(--wa);color:var(--white);border:none;border-radius:var(--r);font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-wa:disabled{opacity:.4;cursor:not-allowed}
+.empty-drawer{text-align:center;padding:2rem 1rem;color:var(--g500);font-size:13px}
+.min-note{text-align:center;font-size:11px;color:var(--g500);margin-top:8px}
+
+@media(min-width:500px){
+  .drawer{max-width:460px;left:50%;transform:translateX(-50%) translateY(100%);border-radius:18px}
+  .drawer.on{transform:translateX(-50%) translateY(0)}
+}
+
+.lb{display:none;position:fixed;inset:0;z-index:999;background:#000;flex-direction:column}
+.lb.on{display:flex}
+.lb-head{display:flex;justify-content:space-between;align-items:center;padding:.75rem 1rem;background:#000;flex-shrink:0}
+.lb-info{color:#fff}
+.lb-info-name{font-size:14px;font-weight:600}
+.lb-info-talla{font-size:12px;color:var(--accent);margin-top:2px}
+.lb-x{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.15);border:none;color:#fff;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.lb-zoom{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;background:#000;-webkit-overflow-scrolling:touch}
+.lb-zoom img{width:100%;height:100%;object-fit:contain;touch-action:pinch-zoom pan-x pan-y}
+.lb-foot{padding:.75rem 1rem calc(.75rem + env(safe-area-inset-bottom));background:#111;flex-shrink:0;display:flex;gap:8px}
+.lb-add{flex:1;padding:13px;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;background:var(--accent);color:#fff}
+.lb-add.on{background:#333}
+
+.btn-pdf{width:100%;padding:14px;background:var(--accent);color:#fff;border:none;border-radius:var(--r);font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-pdf:disabled{opacity:.4;cursor:not-allowed}
+.pdf-loading{text-align:center;padding:10px;font-size:13px;color:var(--g500);display:none}
+.filter-label{flex-shrink:0;font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;padding-right:4px;white-space:nowrap}
+.info-bar{background:var(--white);border-bottom:1px solid var(--g100);display:flex;gap:0}
+.info-tab{flex:1;padding:8px 4px;text-align:center;font-size:12px;font-weight:600;color:var(--g500);cursor:pointer;border-bottom:2px solid transparent;transition:all .12s}
+.info-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.info-panel{display:none;padding:1rem;background:var(--white);border-bottom:1px solid var(--g100)}
+.info-panel.active{display:block}
+
+/* PRECIOS */
+.precio-section{margin-bottom:1rem}
+.precio-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:#fff3e0;color:#e05a20;padding:6px 10px;border-radius:6px;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.precio-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--g50)}
+.precio-row:last-child{border-bottom:none}
+.precio-cant{font-size:13px;color:var(--black);font-weight:500}
+.precio-val{font-size:13px;font-weight:700;color:var(--accent)}
+.precio-cu{font-size:11px;color:var(--g500);margin-left:4px;font-weight:400}
+.extras-box{background:var(--g50);border-radius:8px;padding:10px 12px;margin-top:8px}
+.extras-title{font-size:11px;font-weight:700;color:var(--g500);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.extra-row{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
+.extra-label{color:var(--black)}
+.extra-val{color:var(--accent);font-weight:600}
+
+/* TALLAS */
+.talla-guide-title{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:800;text-align:center;margin-bottom:4px}
+.talla-guide-sub{font-size:11px;color:var(--g500);text-align:center;margin-bottom:12px}
+.talla-table{width:100%;border-collapse:collapse;font-size:13px}
+.talla-table th{background:var(--black);color:var(--white);padding:8px;text-align:center;font-size:11px;font-weight:600;letter-spacing:.04em}
+.talla-table td{padding:8px;text-align:center;border-bottom:1px solid var(--g100)}
+.talla-table tr:last-child td{border-bottom:none}
+.talla-table td:first-child{font-weight:700;font-size:15px;color:var(--accent)}
+.medidas-note{font-size:11px;color:var(--g500);text-align:center;margin-top:8px;line-height:1.5}
+.medidas-how{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.medida-item{background:var(--g50);border-radius:8px;padding:8px 10px}
+.medida-item-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);margin-bottom:2px}
+.medida-item-desc{font-size:11px;color:var(--g500);line-height:1.4}
+.talla-btn.agotado{opacity:.3;cursor:not-allowed;text-decoration:line-through}</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">MH <span>Camisetas</span></div>
+  <button class="nav-pedido" id="nav-btn" onclick="openDrawer()">
+    🛒 Mi pedido <span class="nav-badge" id="nav-badge">0</span>
+  </button>
+</nav>
+
+<div class="hero">
+  <h1>Elige tus <span>polos</span></h1>
+  <p>Nike · Adidas · Jordan · Quiksilver · Billabong · Fox · Doo Australia · Envíos a todo el Perú 🚚</p>
+  <div class="hero-tip">👆 Toca los modelos que quieres → elige talla → envía tu pedido</div>
+</div>
+
+
+<div class="info-bar">
+  <div class="info-tab active" onclick="showTab('precios',this)">💰 Precios</div>
+  <div class="info-tab" onclick="showTab('tallas',this)">📏 Guía de tallas</div>
+  <div class="info-tab" onclick="showTab('catalogo',this)">👕 Ver catálogo</div>
+</div>
+
+<div class="info-panel active" id="tab-precios">
+  <div class="precio-section">
+    <div class="precio-title">👕 Precios por menor</div>
+    <div class="precio-row"><span class="precio-cant">2 polos</span><span class="precio-val">S/. 60 <span class="precio-cu">(S/30 c/u)</span></span></div>
+    <div class="precio-row"><span class="precio-cant">3 polos</span><span class="precio-val">S/. 80 <span class="precio-cu">(S/26.67 c/u)</span></span></div>
+    <div class="precio-row"><span class="precio-cant">4 polos</span><span class="precio-val">S/. 100 <span class="precio-cu">(S/25 c/u)</span></span></div>
+    <div class="precio-row"><span class="precio-cant">5 polos</span><span class="precio-val">S/. 110 <span class="precio-cu">(S/22 c/u)</span></span></div>
+  </div>
+  <div class="precio-section">
+    <div class="precio-title">👕 Precios por mayor</div>
+    <div class="precio-row"><span class="precio-cant">6 polos</span><span class="precio-val">S/. 120 <span class="precio-cu">(S/20 c/u)</span></span></div>
+    <div class="precio-row"><span class="precio-cant">12 polos</span><span class="precio-val">S/. 228 <span class="precio-cu">(S/19 c/u)</span></span></div>
+    <div class="precio-row"><span class="precio-cant">24 polos</span><span class="precio-val">S/. 444 <span class="precio-cu">(S/18.50 c/u)</span></span></div>
+    <div class="precio-row"><span class="precio-cant">36 polos</span><span class="precio-val">S/. 648 <span class="precio-cu">(S/18 c/u)</span></span></div>
+    <div class="precio-row"><span class="precio-cant">50 polos</span><span class="precio-val">S/. 875 <span class="precio-cu">(S/17.50 c/u)</span></span></div>
+    <div class="precio-row"><span class="precio-cant">100 polos</span><span class="precio-val">S/. 1,700 <span class="precio-cu">(S/17 c/u)</span></span></div>
+    <div class="precio-row"><span class="precio-cant">300 polos</span><span class="precio-val">S/. 4,800 <span class="precio-cu">(S/16 c/u)</span></span></div>
+  </div>
+  <div class="extras-box">
+    <div class="extras-title">✨ Adicionales por polo</div>
+    <div class="extra-row"><span class="extra-label">Talla XL</span><span class="extra-val">+ S/. 2 c/u</span></div>
+    <div class="extra-row"><span class="extra-label">Gramaje 20/01</span><span class="extra-val">+ S/. 2 c/u</span></div>
+    <div class="extra-row"><span class="extra-label">Manga larga 20/1</span><span class="extra-val">+ S/. 5 c/u</span></div>
+  </div>
+  <button onclick="showTabByName('catalogo')" style="width:100%;margin-top:12px;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit">Ver catálogo de polos →</button>
+</div>
+
+<div class="info-panel" id="tab-tallas">
+  <div class="talla-guide-title">Guía de tallas</div>
+  <div class="talla-guide-sub">Corte clásico · Caída natural · Máxima comodidad</div>
+  <div style="text-align:center;margin-bottom:12px">
+    <img src="https://lh3.googleusercontent.com/d/1xvgWtQl_o8tjuLyj0IGAimCXK3scNHfb=w800" alt="Guía de medidas" 
+      onclick="lbOpenImg('https://lh3.googleusercontent.com/d/1xvgWtQl_o8tjuLyj0IGAimCXK3scNHfb=w1200','Guía de tallas — Regular Fit')"
+      style="width:85%;max-width:340px;border-radius:10px;display:inline-block;cursor:zoom-in;border:2px solid var(--g100)" loading="lazy">
+    <p style="font-size:11px;color:var(--g500);margin-top:6px">👆 Toca la imagen para ver en pantalla completa</p>
+  </div>
+  <table class="talla-table">
+    <thead><tr><th>TALLA</th><th>ALTO (cm)</th><th>ANCHO (cm)</th></tr></thead>
+    <tbody>
+      <tr><td>S</td><td>70</td><td>52</td></tr>
+      <tr><td>M</td><td>73</td><td>54</td></tr>
+      <tr><td>L</td><td>75</td><td>55</td></tr>
+      <tr><td>XL</td><td>77</td><td>58</td></tr>
+    </tbody>
+  </table>
+  <p class="medidas-note">Las medidas pueden variar ±1 cm.<br>Corte regular fit — calce clásico y cómodo para uso diario.</p>
+  <button onclick="showTabByName('catalogo')" style="width:100%;margin-top:12px;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit">Ver catálogo de polos →</button>
+</div>
+
+<div class="info-panel" id="tab-catalogo">
+</div>
+<div class="filter-bar" id="filter-bar">
+  <span class="filter-label">👕 Regular Fit — Todos los modelos</span>
+</div>
+
+<div class="search-wrap">
+  <input class="search-input" type="search" placeholder="Buscar modelo..." oninput="setBusq(this.value)">
+</div>
+
+<div class="section-lbl" id="lbl">Cargando...</div>
+<div id="main">
+  <div class="loading"><div class="spinner"></div><p>Cargando tu catálogo...</p></div>
+</div>
+
+</div>
+<div class="sticky-bar" id="sticky">
+  <div class="sticky-info">
+    <div class="sticky-cnt" id="sticky-cnt">0 polos seleccionados</div>
+    <div class="sticky-polos" id="sticky-polos">Ver mi selección</div>
+  </div>
+  <button class="sticky-btn" onclick="openDrawer()">Ver pedido →</button>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-handle"></div>
+  <div class="drawer-head">
+    <div class="drawer-title">🛒 Mi pedido</div>
+    <button class="drawer-close" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="drawer-body"><div class="item-list" id="item-list"></div></div>
+  <div class="drawer-footer" id="drawer-footer"></div>
+</div>
+
+<script>
+const WA = '51949044089';
+const CLIENT_EMAIL = 'mh-catalogo@mapa-333300.iam.gserviceaccount.com';
+const PRIVATE_KEY = `-----BEGIN PRIVATE KEY-----
+MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC/WDHb7vrMntJV
+WTeYzCo0xn/uQnio0kibFVvMryitHQ1CByBuztwUatmFuqhMMIU5C6l9QOKS+oyA
+sRpbwFNcPEWFZMgC5g9kaXo0T1dsRN6JO2qBEJ+dVMkzhBClRuSttRXK4r0mB7nk
+k6HbIIH2VeC40FIrRDl2MG3bQ0uZvkaRD8fdXPp93Wp32FNp/5xhiglygkKg1qBA
+xrX+Wc8szxqnyRUpcYi9sRYfss2CvFqL67uLc6REuJdH3Ra+tXb3u0t9Or26E6Zr
+3TIia6QwXVn5zSlv0q4c5hXlI/3xhHRyN3NnfWLXjRGBhuTGQgDAqpUmHe9Fqt4y
+fY26uw9fAgMBAAECggEAC0/JGsm6SpB1D2tHzcumucSmWXfVLuhyNwuAiCLZZ7/Y
+7HdZY9OXenQv9HzqvXOnhzjORe5TtqwDKbR5QhqmPZn+jiU9bGvHVdX6eHncSYqa
+EUjRl1xb40QuOifA3X8fE7nUgPr92EVf/Z2mADtKvjz+HPmLx1ewLJwuUmZcY3Px
+rldhh6xTwFlqj56szDWRt/W/gWTKlTP6IFfNvS2d9X35d+Y53ZxzEIn3LsO4WVTY
+XONbo24kMPmc7pe7/vhTh6jV2o6l1g9pLWQl0oXpKf0+YeYmYVMONuUhWOat3eEw
+AuLA4aGef8BDkaePkW7wI38EYVhWe7TITudQxBo2sQKBgQDlrgeyUAQZz3FgWAYM
+ucR3oKblID3glUjtp28JZ1G9jUaamMWHUx03jLoB0nezJf3B9uoguUDHeCNUKUnl
+ktCEikuc9qBAK900i+LrtOUnJpH4HvKe22rfL3a1k/nEn08GtGTTV1PE83X1gUEh
+Xa/zeXHwExP18MZRw0NpKUf3BwKBgQDVRYvvpJ2GRFCrBEYwj4VwjTUF8GlBP/Vv
+4qAQ31EpZz2u06HBV9bcSCI+yMb0wv7A/ntZC6e7UCGMJEeP90Eti1gw3hlO4ZWI
+y1cp56ESVRJu7bG1wxIBlsPIfp+XC78HJJB0YjIcIzVZ2n2VLYJgSO3PoBXmprih
+EiasGzJ26QKBgBnKS+Ty5TL8vy9hUvSU24HPUU5DK4+PU8wT0/0LU/tj5LyxUOTc
+KVi2faB8wKImLvNbxXh9NM/xJo5pwHl93do0KT9r1hy+kC05U/bBrkWSKCvjVb0O
+yFZdXwgOoKo6dUY8dWHh2W8xI1q489ZKTdqaFXguvDwOmEZQFb62OvV7AoGBAKfv
+FGqGT/fK0U5oljBkwulGd4sOrILRrx0D8ZB3mDwm7F4+jO9mkGxybGzNwkQ3S0yC
+1nPehpwrU887PhJx2qPXRoFsUbdYUFwf6am4l4+M52/rwPRj/0i7A71bX6UbfbdN
+JmZOcDDR1I/FSP/vjursYj4MS1KM03MZjNQWsl0JAoGAHhCanmObQRTavEpuqXYQ
+H/lRqZBWUzyt2SNNNPru/FqgUiqJfFk5EQMVS60Ii+oY4Ic4PyBGkjrIHfd+ST8z
+FXESXg/R8QFrJvgol9yyJPu4kk+aDqJwH0FEP66EAt9OoidSxk1Or7xUbw3dxrJm
+uhSWyMlO0OY9OcaTWcqZz2g=
+-----END PRIVATE KEY-----`;
+const CARPETAS = {
+  'S':  '1N7u6kKu9KXIR8PqeMmGD__fixHK-1Cip',
+  'M':  '1N9n2osV8yf6ZGriVBDhTqcLQo8KJH0jn',
+  'L':  '1NHj2ukGS-PwZUm0688XeleVgW6IrFDjr',
+  'XL': '1n4Qt0kVSgnJia9yKHcPVDAl11-yTsfS5'
+};
+
+let token=null, tokenExp=0, todos=[], carrito=[], filtro='todas', busq='';
+
+async function getToken(){
+  if(token&&Date.now()<tokenExp)return token;
+  const now=Math.floor(Date.now()/1000);
+  const h={alg:'RS256',typ:'JWT'};
+  const c={iss:CLIENT_EMAIL,scope:'https://www.googleapis.com/auth/drive.readonly',aud:'https://oauth2.googleapis.com/token',exp:now+3600,iat:now};
+  const jwt=KJUR.jws.JWS.sign('RS256',JSON.stringify(h),JSON.stringify(c),PRIVATE_KEY);
+  const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:`grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${jwt}`});
+  const d=await r.json();
+  token=d.access_token;
+  tokenExp=Date.now()+(d.expires_in-60)*1000;
+  return token;
+}
+
+async function listar(folderId,talla){
+  const t=await getToken();
+  const q=encodeURIComponent(`'${folderId}' in parents and mimeType contains 'image/' and trashed=false`);
+  const r=await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&pageSize=500&orderBy=name`,{headers:{Authorization:`Bearer ${t}`}});
+  const d=await r.json();
+  return(d.files||[]).map(f=>({id:f.id,nombre:f.name.replace(/\.[^/.]+$/,''),talla,url:`https://lh3.googleusercontent.com/d/${f.id}=w400`}));
+}
+
+async function init(){
+  try{
+    document.getElementById('main').innerHTML='<div class="loading"><div class="spinner"></div><p>Cargando catálogo...</p></div>';
+    
+    const modelMap = {};
+    
+    // Load S
+    const archS = await listar('1N7u6kKu9KXIR8PqeMmGD__fixHK-1Cip','S');
+    archS.forEach(function(m){
+      const code = m.nombre.trim().toUpperCase();
+      if(!modelMap[code]) modelMap[code]={code:code,nombre:m.nombre.trim(),url:m.url,tallasDisp:{},ids:{}};
+      modelMap[code].tallasDisp['S']=true;
+      modelMap[code].ids['S']=m.id;
+    });
+    
+    // Load M
+    const archM = await listar('1N9n2osV8yf6ZGriVBDhTqcLQo8KJH0jn','M');
+    archM.forEach(function(m){
+      const code = m.nombre.trim().toUpperCase();
+      if(!modelMap[code]) modelMap[code]={code:code,nombre:m.nombre.trim(),url:m.url,tallasDisp:{},ids:{}};
+      modelMap[code].tallasDisp['M']=true;
+      modelMap[code].ids['M']=m.id;
+    });
+    
+    // Load L
+    const archL = await listar('1NHj2ukGS-PwZUm0688XeleVgW6IrFDjr','L');
+    archL.forEach(function(m){
+      const code = m.nombre.trim().toUpperCase();
+      if(!modelMap[code]) modelMap[code]={code:code,nombre:m.nombre.trim(),url:m.url,tallasDisp:{},ids:{}};
+      modelMap[code].tallasDisp['L']=true;
+      modelMap[code].ids['L']=m.id;
+    });
+    
+    // Load XL
+    const archXL = await listar('1n4Qt0kVSgnJia9yKHcPVDAl11-yTsfS5','XL');
+    archXL.forEach(function(m){
+      const code = m.nombre.trim().toUpperCase();
+      if(!modelMap[code]) modelMap[code]={code:code,nombre:m.nombre.trim(),url:m.url,tallasDisp:{},ids:{}};
+      modelMap[code].tallasDisp['XL']=true;
+      modelMap[code].ids['XL']=m.id;
+    });
+    
+    todos = Object.values(modelMap).sort(function(a,b){return a.code.localeCompare(b.code);});
+    console.log('Modelos:', todos.length, 'Ejemplo:', JSON.stringify(todos[0]));
+    render();
+  }catch(e){
+    console.error('Error:', e);
+    document.getElementById('main').innerHTML='<div class="empty">Error: '+e.message+'</div>';
+  }
+}
+
+function render(){
+  let lista=todos;
+  if(filtro!=='todas')lista=lista.filter(m=>m.talla===filtro);
+  if(busq)lista=lista.filter(m=>m.nombre.toLowerCase().includes(busq));
+  document.getElementById('lbl').textContent=`${lista.length} modelo${lista.length!==1?'s':''} disponible${lista.length!==1?'s':''}`;
+  if(!lista.length){document.getElementById('main').innerHTML='<div class="empty">Sin modelos con ese filtro.</div>';return;}
+  const selMap=Object.fromEntries(carrito.map(c=>[c.id+'_'+c.talla,c.talla_sel]));
+  document.getElementById('main').innerHTML=`<div class="grid">${lista.map(m=>{
+    const sel=!!selMap[m.id+'_'+m.talla];
+    const ts=selMap[m.id+'_'+m.talla]||'';
+    return `<div class="card${sel?' selected':''}" id="c_${m.id}_${m.talla}">
+      <div class="sel-check">✓</div>
+      <div class="card-img-wrap" onclick="lbOpen('${m.id}','${m.talla}','${m.nombre}','${m.url}')" style="cursor:pointer">
+        <img class="card-img" src="${m.url}" alt="${m.nombre}" loading="lazy" onerror="this.parentNode.innerHTML='<div class=&quot;card-ph&quot;>👕</div>'">
+      </div>
+      <div class="card-body">
+        <div class="card-name">${m.nombre}</div>
+        <div class="talla-row">
+          <button class="talla-btn${ts===m.talla?' sel':''}" onclick="pick('${m.id}','${m.talla}','${m.nombre}','${m.url}',event)">Talla ${m.talla}</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function setFiltro(f,btn){filtro=f;render();}
+function setBusq(v){busq=v.toLowerCase();render();}
+
+function pick(code,talla,nombre,url,e){
+  e.stopPropagation();
+  const idx=carrito.findIndex(c=>c.code===code);
+  if(idx>=0){
+    if(carrito[idx].talla===talla) carrito.splice(idx,1);
+    else carrito[idx].talla=talla;
+  } else {
+    carrito.push({code,talla,nombre,url,cant:1});
+  }
+  updUI();
+}
+
+function lbOpenModel(code,e){
+  if(e) e.stopPropagation();
+  const m=todos.find(x=>x.code===code);
+  if(!m)return;
+  lbOpen(m.ids[Object.keys(m.tallasDisp)[0]]||code, Object.keys(m.tallasDisp)[0], m.nombre, m.url, null);
+}
+
+function totalPolos(){return carrito.reduce((s,c)=>s+c.cant,0);}
+
+function updUI(){
+  render();
+  const tp=totalPolos();
+  const nb=document.getElementById('nav-btn');
+  nb.style.display=tp>0?'flex':'none';
+  document.getElementById('nav-badge').textContent=tp;
+  const sb=document.getElementById('sticky');
+  if(tp>0){
+    sb.classList.add('on');
+    document.getElementById('sticky-cnt').textContent=`${tp} polo${tp!==1?'s':''} seleccionado${tp!==1?'s':''}`;
+    document.getElementById('sticky-polos').textContent='Ver mi pedido';
+  } else sb.classList.remove('on');
+  if(document.getElementById('drawer').classList.contains('on'))renderDrawer();
+}
+
+function chgCant(code,d){
+  const i=carrito.findIndex(c=>c.code===code);
+  if(i<0)return;
+  carrito[i].cant=Math.max(1,carrito[i].cant+d);
+  updUI();
+}
+function rm(code){carrito=carrito.filter(c=>c.code!==code);updUI();}
+
+function openDrawer(){renderDrawer();document.getElementById('overlay').classList.add('on');document.getElementById('drawer').classList.add('on');}
+function closeDrawer(){document.getElementById('overlay').classList.remove('on');document.getElementById('drawer').classList.remove('on');}
+
+function renderDrawer(){
+  const il=document.getElementById('item-list');
+  const df=document.getElementById('drawer-footer');
+  const tp=totalPolos();
+  if(!carrito.length){
+    il.innerHTML='<div class="empty-drawer">Aún no seleccionaste ningún polo.<br>Toca los modelos en el catálogo.</div>';
+    df.innerHTML='';return;
+  }
+  il.innerHTML=carrito.map(c=>`<div class="item">
+    <img class="item-img" src="${c.url}" onerror="this.outerHTML='<div class=&quot;item-img-ph&quot;>👕</div>'">
+    <div class="item-info">
+      <div class="item-name">${c.nombre}</div>
+      <div class="item-sub">Talla ${c.talla}</div>
+      <div class="cant-row">
+        <button class="cant-btn" onclick="chgCant('${c.code}',-1)">−</button>
+        <span class="cant-num">${c.cant}</span>
+        <button class="cant-btn" onclick="chgCant('${c.code}',1)">+</button>
+      </div>
+    </div>
+    <div class="item-right">
+      <span class="talla-tag">${c.talla}</span>
+      <button class="rm-btn" onclick="rm('${c.code}')">✕</button>
+    </div>
+  </div>`).join('');
+  df.innerHTML=`
+    <div class="total-row">
+      <div class="total-label">Total de polos</div>
+      <div class="total-polos">${tp} polo${tp!==1?'s':''}</div>
+    </div>
+    <button class="btn-pdf" onclick="generarPDF()" ${tp<1?'disabled':''} id="btn-pdf">
+      📄 Generar PDF del pedido
+    </button>
+    <p style="text-align:center;font-size:11px;color:var(--g500);margin-top:8px">Descarga el PDF y envíalo por WhatsApp</p>`;
+}
+
+function sendWA(){
+  const tp=totalPolos();
+  if(tp<1)return;
+  const porTalla={S:[],M:[],L:[],XL:[]};
+  carrito.forEach(c=>{for(let i=0;i<c.cant;i++)porTalla[c.talla].push(c.url);});
+  const lineas=['S','M','L','XL'].filter(t=>porTalla[t].length).map(t=>{
+    const items=porTalla[t];
+    return `📦 *TALLA ${t}* — ${items.length} polo${items.length!==1?'s':''}:\n${items.map((u,i)=>`  ${i+1}. ${u}`).join('\n')}`;
+  }).join('\n\n');
+  const msg=`¡Hola! Quiero hacer este pedido:\n\n${lineas}\n\n──────────\n📊 Total: ${tp} polo${tp!==1?'s':''}\n\nPor favor cotícenme 🙏`;
+  window.open(`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`,'_blank');
+}
+
+
+
+async function generarPDF(){
+  const btn = document.getElementById('btn-pdf');
+  btn.textContent = '⏳ Generando PDF...';
+  btn.disabled = true;
+  
+  try {
+    const {jsPDF} = window.jspdf;
+    const doc = new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const pageW = 210;
+    const margin = 10;
+    const colW = (pageW - margin*2 - 10) / 3; // 3 columns
+    
+    // Header
+    doc.setFillColor(17,17,17);
+    doc.rect(0,0,210,25,'F');
+    doc.setTextColor(224,90,32);
+    doc.setFontSize(22);
+    doc.setFont('helvetica','bold');
+    doc.text('MH Camisetas',margin,16);
+    doc.setTextColor(200,200,200);
+    doc.setFontSize(10);
+    doc.setFont('helvetica','normal');
+    doc.text('Pedido — ' + new Date().toLocaleDateString('es-PE'), pageW-margin, 16, {align:'right'});
+    
+    // Summary
+    doc.setTextColor(17,17,17);
+    doc.setFontSize(11);
+    doc.setFont('helvetica','bold');
+    const tp = totalPolos();
+    doc.text('Total: ' + tp + ' polo' + (tp!==1?'s':''), margin, 35);
+    
+    // Group by talla
+    const porTalla = {S:[],M:[],L:[],XL:[]};
+    carrito.forEach(c => { porTalla[c.talla].push(c); });
+    
+    let y = 42;
+    const tallaOrder = ['S','M','L','XL'];
+    
+    for(const talla of tallaOrder){
+      const items = porTalla[talla];
+      if(!items.length) continue;
+      
+      const totalTalla = items.reduce((s,c)=>s+c.cant,0);
+      
+      // Talla header
+      doc.setFillColor(240,240,238);
+      doc.rect(margin, y-4, pageW-margin*2, 8, 'F');
+      doc.setTextColor(17,17,17);
+      doc.setFontSize(11);
+      doc.setFont('helvetica','bold');
+      doc.text('TALLA ' + talla + '  —  ' + totalTalla + ' polo' + (totalTalla!==1?'s':''), margin+2, y+1);
+      y += 8;
+      
+      // Items in 3 columns
+      let col = 0;
+      let rowStartY = y + 2;
+      const imgSize = 48;
+      const cellH = imgSize + 14;
+      
+      for(const item of items){
+        const x = margin + col * (colW + 5);
+        
+        // Load image
+        try {
+          const imgUrl = item.url.replace('=w400','=w300');
+          const imgData = await loadImageAsBase64(imgUrl);
+          doc.addImage(imgData,'JPEG', x, rowStartY, colW, imgSize, undefined, 'FAST');
+        } catch(e){
+          doc.setFillColor(245,245,243);
+          doc.rect(x, rowStartY, colW, imgSize, 'F');
+          doc.setTextColor(150,150,150);
+          doc.setFontSize(8);
+          doc.text('Sin imagen', x + colW/2, rowStartY + imgSize/2, {align:'center'});
+        }
+        
+        // Item name + cant
+        doc.setTextColor(17,17,17);
+        doc.setFontSize(7.5);
+        doc.setFont('helvetica','bold');
+        const nameLines = doc.splitTextToSize(item.nombre, colW);
+        doc.text(nameLines[0], x, rowStartY + imgSize + 5);
+        doc.setFont('helvetica','normal');
+        doc.setTextColor(224,90,32);
+        doc.setFontSize(9);
+        doc.text('x' + item.cant, x + colW - 2, rowStartY + imgSize + 5, {align:'right'});
+        
+        col++;
+        if(col >= 3){
+          col = 0;
+          rowStartY += cellH + 4;
+          // Check page break
+          if(rowStartY + cellH > 280){
+            doc.addPage();
+            rowStartY = 15;
+          }
+        }
+      }
+      
+      y = rowStartY + (col > 0 ? cellH + 4 : 0) + 6;
+      
+      // Page break check
+      if(y > 270){
+        doc.addPage();
+        y = 15;
+      }
+    }
+    
+    // Footer
+    doc.setFillColor(17,17,17);
+    doc.rect(0,287,210,10,'F');
+    doc.setTextColor(200,200,200);
+    doc.setFontSize(8);
+    doc.text('MH Camisetas · mhdistribuidorpe.netlify.app · Envíos a todo el Perú', 105, 293, {align:'center'});
+    
+    doc.save('pedido-mh-camisetas.pdf');
+    btn.textContent = '📄 Generar PDF del pedido';
+    btn.disabled = false;
+    
+  } catch(err){
+    console.error(err);
+    btn.textContent = '📄 Generar PDF del pedido';
+    btn.disabled = false;
+    alert('Error generando PDF: ' + err.message);
+  }
+}
+
+function loadImageAsBase64(url){
+  return new Promise(function(resolve, reject){
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = function(){
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      resolve(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = function(){ reject(new Error('No se pudo cargar la imagen')); };
+    img.src = url;
+    setTimeout(function(){ reject(new Error('Timeout')); }, 8000);
+  });
+}
+
+
+function showTab(name, btn){
+  document.querySelectorAll('.info-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.info-panel').forEach(p=>p.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if(name==='catalogo' && todos.length===0) init();
+}
+function showTabByName(name){
+  const tabs = document.querySelectorAll('.info-tab');
+  const panels = ['precios','tallas','catalogo'];
+  const idx = panels.indexOf(name);
+  if(idx>=0) showTab(name, tabs[idx]);
+}
+
+var lbId=null,lbTalla=null,lbNom=null,lbUrl=null;
+
+
+function lbOpenImg(url, titulo){
+  document.getElementById('lb-nom').textContent = titulo || '';
+  document.getElementById('lb-tal').textContent = '';
+  document.getElementById('lb-img').src = url;
+  document.getElementById('lb-add').style.display = 'none';
+  lbId = null;
+  document.getElementById('lb').classList.add('on');
+  document.body.style.overflow = 'hidden';
+}
+
+function lbOpen(id,talla,nom,url){
+  lbId=id;lbTalla=talla;lbNom=nom;lbUrl=url;
+  document.getElementById("lb-add").style.display="";
+  document.getElementById('lb-nom').textContent=nom;
+  document.getElementById('lb-tal').textContent='Talla '+talla;
+  document.getElementById('lb-img').src=url.replace('=w400','=w1200');
+  lbUpdBtn();
+  document.getElementById('lb').classList.add('on');
+  document.body.style.overflow='hidden';
+}
+function lbClose(){
+  document.getElementById('lb').classList.remove('on');
+  document.body.style.overflow='';
+}
+function lbUpdBtn(){
+  var inc=carrito.some(function(c){return c.id===lbId&&c.talla===lbTalla;});
+  var btn=document.getElementById('lb-add');
+  btn.textContent=inc?'✓ Quitar del pedido':'+ Agregar al pedido';
+  btn.className=inc?'lb-add on':'lb-add';
+}
+function lbToggle(){
+  var idx=carrito.findIndex(function(c){return c.id===lbId&&c.talla===lbTalla;});
+  if(idx>=0)carrito.splice(idx,1);
+  else carrito.push({id:lbId,talla:lbTalla,talla_sel:lbTalla,nombre:lbNom,url:lbUrl,cant:1});
+  lbUpdBtn();
+  updUI();
+}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')lbClose();});
+
+// init on catalog tab click
+</script>
+
+<div class="lb" id="lb">
+  <div class="lb-head">
+    <div class="lb-info">
+      <div class="lb-info-name" id="lb-nom"></div>
+      <div class="lb-info-talla" id="lb-tal"></div>
+    </div>
+    <button class="lb-x" onclick="lbClose()">✕</button>
+  </div>
+  <div class="lb-zoom">
+    <img id="lb-img" src="" alt="">
+  </div>
+  <div class="lb-foot">
+    <button class="lb-add" id="lb-add" onclick="lbToggle()">+ Agregar al pedido</button>
+  </div>
+</div>
+</body>
+</html>
